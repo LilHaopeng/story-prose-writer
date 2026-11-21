@@ -4,7 +4,7 @@
 
 [简体中文](README.md) | **English**
 
-An agent skill for writing natural, well-paced fiction prose from existing worldbuilding, outlines, and author intent—covering word-budget planning, voice calibration, chapter drafting, revision, continuity auditing, and book-ready DOCX compilation. Current version: **v1.1.0**.
+An agent skill for writing natural, well-paced fiction prose from existing worldbuilding, outlines, and author intent—covering word-budget planning, voice calibration, chapter drafting, revision, continuity auditing, and book-ready DOCX compilation. Current version: **v1.2.0**.
 
 By default, the skill writes in **Simplified Chinese (`简体中文`)**, tuned for native Chinese narrative flow and visual breathing room. You can explicitly request **English**, **Traditional Chinese**, or any other language at any point—the skill switches its prose craft rules, dialogue conventions, linter mode, and book typography to match your chosen language natively.
 
@@ -19,11 +19,16 @@ By default, the skill writes in **Simplified Chinese (`简体中文`)**, tuned f
 
 ## Companion Workflow
 
-Use this skill standalone with your own notes, or pair it with its two companion skills for an end-to-end studio pipeline:
+Use this skill standalone with your own notes, or pair it with the full six-skill fiction & AI-drama studio ecosystem:
 
-1. [Story World Architect](https://github.com/LilHaopeng/story-world-architect): Builds causally grounded worlds, social ecosystems, and hands off canon rules plus everyday vernacular textures.
-2. [Story Outline Architect](https://github.com/LilHaopeng/story-outline-architect): Designs Story DNA, multi-track arcs, sequences, and concrete chapter outlines.
-3. **Story Prose Writer**: Turns canon and chapter outlines into natural, resonant chapters with cross-chapter continuity.
+- **Long-Form & Literary Novel Suite**
+  1. [Story World Architect](https://github.com/LilHaopeng/story-world-architect): Builds causally grounded worlds, social ecosystems, and hands off canon rules plus everyday vernacular textures.
+  2. [Story Outline Architect](https://github.com/LilHaopeng/story-outline-architect): Designs Story DNA, multi-track arcs, sequences, and concrete chapter outlines.
+  3. **Story Prose Writer**: Turns canon and chapter outlines into natural, resonant chapters with cross-chapter continuity.
+- **Market Radar, High-Concept Short Fiction & AI Drama Suite**
+  4. [Webnovel Market Radar](https://github.com/LilHaopeng/webnovel-market-radar): Tri-track market ranking scanner and topic-brief generator across short webnovels, serialized long webnovels, and AI short dramas / comic dramas.
+  5. [Webnovel Short Studio](https://github.com/LilHaopeng/webnovel-short-studio): High-concept short webnovel & micro-drama fiction studio (under 50k words) with mobile-first pacing.
+  6. [AI Drama Script Studio](https://github.com/LilHaopeng/ai-drama-script-studio): Original & adapted AI short drama (MiniMax-H3), 2D/3D comic drama, and comedy short drama scriptwriting studio.
 
 ## Installation
 

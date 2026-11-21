@@ -118,8 +118,7 @@ CLICHE_PATTERNS_ZH: list[tuple[str, re.Pattern[str], str]] = [
 
 ECHO_WORDS_ZH: tuple[str, ...] = (
     "微微", "缓缓", "轻轻", "冷冷", "静静", "死死", "淡淡", "默默",
-    "目光", "眼神", "沉默", "指尖", "仿佛", "似乎", "不由得", "下意识",
-    "莫名", "沙哑", "低声", "叹了口气", "顿了顿",
+    "指尖", "仿佛", "似乎", "不由得", "下意识", "莫名", "叹了口气", "顿了顿",
 )
 
 # English fiction LLM tells & craft patterns
@@ -223,11 +222,51 @@ def check_uniform_blocks(
     return flagged
 
 
+def check_choppy_telegraph(
+    para_records: list[tuple[int, int, bool]],
+    issues: list[LintIssue],
+    lang: str,
+) -> int:
+    """Detect reverse-AI-ness: mechanical runs of 12+ uniformly short non-dialogue paragraphs."""
+    if lang != "zh":
+        return 0
+    streak: list[tuple[int, int]] = []
+    flagged = 0
+
+    def flush(run: list[tuple[int, int]]) -> None:
+        nonlocal flagged
+        if len(run) < 12:
+            return
+        sizes = [sz for _, sz in run]
+        stdev = statistics.stdev(sizes) if len(sizes) >= 2 else 0.0
+        if stdev <= 5.5:
+            flagged += 1
+            issues.append(
+                LintIssue(
+                    "warning",
+                    "choppy_telegraph_uniformity",
+                    run[0][0],
+                    f"lines {run[0][0]}-{run[-1][0]}",
+                    f"连续 {len(run)} 段非对白短段挤在 12–38 汉字（标准差 {stdev:.1f}），疑似过度切段造成的「AI 电报排骨体」；建议合并同类镜头恢复自然长短反差。",
+                )
+            )
+
+    for line_no, size, has_dialogue in para_records:
+        if (not has_dialogue) and 12 <= size <= 38:
+            streak.append((line_no, size))
+        else:
+            flush(streak)
+            streak = []
+    flush(streak)
+    return flagged
+
+
 def analyze_file(
     path: Path,
     target_words: int | None = None,
     tolerance: float = 0.15,
     lang: str = "auto",
+    profile: str = "standard",
 ) -> tuple[list[LintIssue], dict[str, int | float | str]]:
     text = path.read_text(encoding="utf-8", errors="replace")
     resolved_lang = detect_language(text, lang)
@@ -279,11 +318,15 @@ def analyze_file(
     sentence_lengths: list[int] = []
     sentence_lines: list[int] = []
     para_units: list[tuple[int, int, bool]] = []
+    para_dialogue_records: list[tuple[int, int, bool]] = []
     long_paragraphs = 0
     bare_dialogue_paragraphs = 0
     scare_quotes: list[tuple[int, str]] = []
     narration_cjk_total = 0
     narration_pronouns = 0
+    dialogue_cjk_total = 0
+    zh_long_thresh = {"standard": 220, "literary": 280, "fast": 0}[profile]
+    en_long_thresh = {"standard": 175, "literary": 220, "fast": 150}[profile]
 
     for line_no, para in body_lines:
         if resolved_lang == "zh":
@@ -293,7 +336,13 @@ def analyze_file(
                 bare_dialogue_paragraphs += 1
             para_units.append((line_no, para_size, is_bare))
 
-            if para_size > 180:
+            narration = strip_spoken_zh(para)
+            narration_cjk = len(CJK_RE.findall(narration))
+            para_dialogue_cjk = max(0, para_size - narration_cjk)
+            dialogue_cjk_total += para_dialogue_cjk
+            para_dialogue_records.append((line_no, para_size, para_dialogue_cjk > 0))
+
+            if zh_long_thresh > 0 and para_size > zh_long_thresh:
                 long_paragraphs += 1
                 issues.append(
                     LintIssue(
@@ -301,9 +350,23 @@ def analyze_file(
                         "paragraph_too_long",
                         line_no,
                         para[:45] + "...",
-                        f"单段达 {para_size} 个汉字，页面压迫感较强；建议在动作转换或气口处自然拆段。",
+                        f"单段达 {para_size} 个汉字；若非有意为之的抒情/论述长段，可在动作转换或气口处自然拆段。",
                     )
                 )
+
+            if profile == "fast":
+                spoken_matches = [m.group(0) for m in SPOKEN_QUOTE_ZH_RE.finditer(para)]
+                max_span_cjk = max((len(CJK_RE.findall(sp)) for sp in spoken_matches), default=0)
+                if max_span_cjk > 120 or para_dialogue_cjk > 135:
+                    issues.append(
+                        LintIssue(
+                            "warning",
+                            "long_speech_monologue",
+                            line_no,
+                            para[:55] + "...",
+                            f"fast 模式下单回合角色发言达 {para_dialogue_cjk} 字（最长单句 {max_span_cjk} 字），易显站桩演讲腔；可考虑拆成多轮交锋。",
+                        )
+                    )
 
             for seg in SENTENCE_SPLIT_ZH_RE.split(para):
                 seg_cjk = len(CJK_RE.findall(seg))
@@ -311,8 +374,6 @@ def analyze_file(
                     sentence_lengths.append(seg_cjk)
                     sentence_lines.append(line_no)
 
-            narration = strip_spoken_zh(para)
-            narration_cjk = len(CJK_RE.findall(narration))
             narration_cjk_total += narration_cjk
             narration_pronouns += len(PRONOUN_ZH_RE.findall(narration))
 
@@ -350,8 +411,9 @@ def analyze_file(
             if is_bare:
                 bare_dialogue_paragraphs += 1
             para_units.append((line_no, para_size, is_bare))
+            para_dialogue_records.append((line_no, para_size, is_bare or ('"' in para) or ("“" in para)))
 
-            if para_size > 150:
+            if para_size > en_long_thresh:
                 long_paragraphs += 1
                 issues.append(
                     LintIssue(
@@ -359,7 +421,7 @@ def analyze_file(
                         "paragraph_too_long",
                         line_no,
                         para[:60] + "...",
-                        f"Paragraph has {para_size} words; consider breaking at an action beat for visual breathing room.",
+                        f"Paragraph has {para_size} words; unless intentionally sustained, consider breaking at an action beat.",
                     )
                 )
 
@@ -382,6 +444,50 @@ def analyze_file(
                     )
 
     uniform_blocks = check_uniform_blocks(para_units, issues, resolved_lang)
+    check_choppy_telegraph(para_dialogue_records, issues, resolved_lang)
+
+    para_sizes = [sz for _, sz, _ in para_units if sz > 0]
+    median_para = round(statistics.median(para_sizes), 1) if para_sizes else 0.0
+    dialogue_ratio = round(dialogue_cjk_total / cjk_count, 3) if (resolved_lang == "zh" and cjk_count) else 0.0
+
+    if resolved_lang == "zh" and profile == "fast" and len(para_sizes) >= 8:
+        heavy_ratio = sum(1 for sz in para_sizes if sz > 95) / len(para_sizes)
+        if median_para > 72.0 or heavy_ratio > 0.25:
+            issues.append(
+                LintIssue(
+                    "warning",
+                    "heavy_paragraph_distribution",
+                    1,
+                    f"中位段长 {median_para} 字，>95字重度段占 {heavy_ratio*100:.1f}%",
+                    "fast 模式下整章段落分布偏重，可挑纯叙述长段在动作或气口处拆分，同时保留有意为之的长短反差。",
+                )
+            )
+        wall_run: list[tuple[int, int]] = []
+        for lno, psz, has_d in para_dialogue_records:
+            if not has_d:
+                wall_run.append((lno, psz))
+            else:
+                if len(wall_run) >= 5 and sum(s for _, s in wall_run) >= 280:
+                    issues.append(
+                        LintIssue(
+                            "warning",
+                            "narration_wall_streak",
+                            wall_run[0][0],
+                            f"lines {wall_run[0][0]}-{wall_run[-1][0]}（共 {sum(s for _, s in wall_run)} 字）",
+                            "fast 模式下局部出现较长连续纯叙述无对白闷段；若非刻意蓄势或独白，可切入对白交锋。",
+                        )
+                    )
+                wall_run = []
+        if len(wall_run) >= 5 and sum(s for _, s in wall_run) >= 280:
+            issues.append(
+                LintIssue(
+                    "warning",
+                    "narration_wall_streak",
+                    wall_run[0][0],
+                    f"lines {wall_run[0][0]}-{wall_run[-1][0]}（共 {sum(s for _, s in wall_run)} 字）",
+                    "fast 模式下局部出现较长连续纯叙述无对白闷段；若非刻意蓄势或独白，可切入对白交锋。",
+                )
+            )
 
     avg_sent = round(statistics.mean(sentence_lengths), 1) if sentence_lengths else 0.0
     stdev_sent = (
@@ -390,7 +496,7 @@ def analyze_file(
         else 0.0
     )
 
-    min_global_stdev = 5.5 if resolved_lang == "zh" else 4.5
+    min_global_stdev = (4.2 if profile == "literary" else 5.2) if resolved_lang == "zh" else (3.5 if profile == "literary" else 4.5)
     if len(sentence_lengths) >= 10 and stdev_sent < min_global_stdev:
         issues.append(
             LintIssue(
@@ -400,12 +506,12 @@ def analyze_file(
                 f"句长标准差 {stdev_sent}（均长 {avg_sent}）"
                 if resolved_lang == "zh"
                 else f"Sentence length stdev {stdev_sent} (mean {avg_sent} words)",
-                "全章句长起伏偏小，容易产生匀速朗读感；建议在转折或交锋处穿插短促断句。"
+                "全章句长起伏偏小，容易产生匀速朗读感；若非刻意追求舒缓平静语流，可在转折处穿插短句。"
                 if resolved_lang == "zh"
                 else "Low overall sentence-length variation; mix crisp short beats with longer flowing sentences.",
             )
         )
-    elif len(sentence_lengths) >= 16:
+    elif profile != "literary" and len(sentence_lengths) >= 16:
         win_thresh = 4.0 if resolved_lang == "zh" else 3.2
         min_mean = 12.0 if resolved_lang == "zh" else 10.0
         for idx in range(len(sentence_lengths) - 9):
@@ -430,13 +536,13 @@ def analyze_file(
                 break
 
     if resolved_lang == "zh":
-        # Lexical echo detector (per 1,000 CJK chars)
+        # Lexical echo detector (per 1,000 CJK chars; only flags genuine weak-modifier clusters)
         if cjk_count >= 400:
             echoed: list[str] = []
             for word in ECHO_WORDS_ZH:
                 cnt = body_text.count(word)
                 rate = cnt * 1000.0 / max(cjk_count, 1)
-                if cnt >= 5 and rate >= 3.2:
+                if cnt >= 6 and rate >= 4.2:
                     echoed.append(f"{word}×{cnt}")
             if echoed:
                 issues.append(
@@ -445,7 +551,7 @@ def analyze_file(
                         "lexical_echo",
                         1,
                         "、".join(echoed[:8]),
-                        "章内高频修饰/神态词局部扎堆，易产生阅读腻味；建议删减冗余副词或换为贴合情境的具体动作。",
+                        "章内高频弱修饰词局部扎堆，易产生阅读腻味；建议删减冗余副词或换回贴合情境的自然表达（勿硬造生僻替代词）。",
                     )
                 )
 
@@ -524,11 +630,14 @@ def analyze_file(
 
     metrics: dict[str, int | float | str] = {
         "language": resolved_lang,
+        "profile": profile,
         "cjk_chars": cjk_count,
         "en_words": en_word_count,
         "primary_units": primary_count,
         "non_whitespace_chars": non_ws_count,
         "paragraphs": len(body_lines),
+        "median_para_len": median_para,
+        "dialogue_ratio": dialogue_ratio,
         "bare_dialogue_paragraphs": bare_dialogue_paragraphs,
         "long_paragraphs": long_paragraphs,
         "uniform_block_streaks": uniform_blocks,
@@ -545,7 +654,7 @@ def analyze_file(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="扫描章节语感、高频词复读与页面视觉呼吸感提醒（支持中文与英文正文，不自动改稿）。"
+        description="扫描章节语感、分布节奏与页面视觉呼吸感提醒（体检镜子，不自动改稿，支持 standard/fast/literary 档位）。"
     )
     parser.add_argument("--file", required=True, help="Path to chapter markdown file")
     parser.add_argument(
@@ -565,6 +674,12 @@ def main() -> int:
         choices=("auto", "zh", "en"),
         default="auto",
         help="Prose language mode (default: auto)",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=("standard", "fast", "literary"),
+        default="standard",
+        help="Pacing/craft profile: standard (default), fast (webnovel/light-novel), literary (slow/flowing)",
     )
     parser.add_argument(
         "--ignore",
@@ -589,6 +704,7 @@ def main() -> int:
         target_words=args.target_words or None,
         tolerance=args.tolerance,
         lang=args.lang,
+        profile=args.profile,
     )
 
     ignored = {
@@ -602,9 +718,9 @@ def main() -> int:
     metrics["warnings"] = sum(issue.level == "warning" for issue in issues)
 
     notice = (
-        "提示仅供结合人物声口与语境复核；中文字数按正文 U+4E00–U+9FFF 汉字统计，英文按词数统计。"
+        "本报告为语感与分布体检镜子，绝非必须清零的硬考题；有意为之的长段铺陈、安静留白或角色口癖请直接保留，严禁为消警告机械切段或硬换生僻同义词。中文字数按正文 U+4E00–U+9FFF 汉字统计，英文按词数统计。"
         if metrics["language"] == "zh"
-        else "Advisory craft signals for contextual review; English counts words and Chinese counts CJK characters."
+        else "Advisory diagnostic mirror (not a rigid exam to zero out); preserve intentional pacing and character voice. English counts words and Chinese counts CJK characters."
     )
 
     if args.json:

@@ -4,7 +4,7 @@
 
 **简体中文** | [English](README_EN.md)
 
-面向长中短篇小说的正文创作 Agent Skill：基于已有的世界观、故事大纲与创作意图，完成篇幅盘点、声口校准、逐章写作、润色修订、连续性审校与排版导出。当前版本 **v1.1.0**。
+面向长中短篇小说的正文创作 Agent Skill：基于已有的世界观、故事大纲与创作意图，完成篇幅盘点、声口校准、逐章写作、润色修订、连续性审校与排版导出。当前版本 **v1.2.0**。
 
 默认采用**简体中文**起笔，贴合现代汉语的零形回指、意合推进与留白节奏；同时也支持按你的指令切换为**英文（English）**、**繁体中文**或其他语言创作，自动匹配对应语种的叙事习惯、质检规则与成书排版。
 
@@ -19,11 +19,16 @@
 
 ## 配套创作工作流
 
-三个同系列技能既可独立服务现有文稿，也可串联成从设定、架构到成书的完整管线：
+同系列六大技能既可独立服务现有文稿，也可按体量与媒介串联成完整的小说与短剧管线：
 
-1. [小说世界观架构师 · Story World Architect](https://github.com/LilHaopeng/story-world-architect)：构建自洽运转的世界规则、社会生态，并向下游交接设定契约与日常语言肌理。
-2. [小说大纲架构师 · Story Outline Architect](https://github.com/LilHaopeng/story-outline-architect)：从创作初衷推演故事弧、剧情段与具象章纲。
-3. **小说正文写作 · Story Prose Writer**：承接上游设定与章纲（或你自己的大纲笔记），完成文风定调、章节撰写、语感打磨与成稿交付。
+- **长篇与精品小说三件套**
+  1. [小说世界观架构师 · Story World Architect](https://github.com/LilHaopeng/story-world-architect)：构建自洽运转的世界规则、社会生态，并向下游交接设定契约与日常语言肌理。
+  2. [小说大纲架构师 · Story Outline Architect](https://github.com/LilHaopeng/story-outline-architect)：从创作初衷推演故事弧、剧情段与具象章纲。
+  3. **小说正文写作 · Story Prose Writer**：承接上游设定与章纲（或你自己的大纲笔记），完成文风定调、章节撰写、语感打磨与成稿交付。
+- **市场雷达、高概念短篇与 AI 短剧工作流**
+  4. [网文与短剧市场雷达 · Webnovel Market Radar](https://github.com/LilHaopeng/webnovel-market-radar)：短篇网文、长篇网文与 AI 短剧/漫剧三轨实时扫榜与选题简报生成。
+  5. [短篇网文与微短剧爽文创作室 · Webnovel Short Studio](https://github.com/LilHaopeng/webnovel-short-studio)：5 万字以内高概念脑洞短篇（盐选/番茄短故事）与微短剧式分章爽文一体化创作。
+  6. [AI 短剧与沙雕短剧编剧室 · AI Drama Script Studio](https://github.com/LilHaopeng/ai-drama-script-studio)：原生及小说改编 AI 短剧（MiniMax-H3）、2D/3D 高奇观漫剧与沙雕短剧视听剧本工作室。
 
 ## 安装方式
 
@@ -65,7 +70,7 @@ Write Chapter 1 in English (~3,000 words) based on our outline and world notes, 
 |---|---|
 | `init_prose_project.py` | 非破坏性初始化 `正文/`、`追踪/`、`交付/` 目录及写作状态、文风声口卡、章节交接模板（支持 `--lang` 与 `--dry-run`）。 |
 | `estimate_word_count.py` | 盘点已有细纲覆盖情况，输出精简/标准/丰满三档篇幅区间与单章目标对照。 |
-| `lint_prose.py` | 旁白与对白分流质检（支持 `--lang auto\|zh\|en`）：检测套话模板、连续等高“豆腐块”段落、局部匀速句窗、高频词复读、代词过密与碎引号噪点。 |
+| `lint_prose.py` | 旁白与对白分流质检（支持 `--lang auto\|zh\|en` 与 `--style-profile literary\|commercial\|webnovel`）：输出整章段长/对话占比分布镜子，检测套话模板、连续等高“豆腐块”段落、局部匀速句窗、高频词复读与碎引号噪点，拒绝为清零提示机械拆段。 |
 | `build_prose_docx.py` | 将单章或整本章节 Markdown 编译为 `book`（纸书衬线缩进）或 `screen`（屏幕轻读）排版的 `.docx`，自动拦截工作台编号泄露。 |
 
 常用命令示例：
