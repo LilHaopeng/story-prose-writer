@@ -4,7 +4,7 @@
 
 [简体中文](README.md) | **English**
 
-An agent skill for writing natural, well-paced fiction prose from existing worldbuilding, outlines, and author intent—covering word-budget planning, voice calibration, chapter drafting, revision, continuity auditing, and book-ready DOCX compilation. Current version: **v1.2.0**.
+An agent skill for writing natural, well-paced fiction prose from existing worldbuilding, outlines, and author intent—covering word-budget planning, voice calibration, chapter drafting, revision, continuity auditing, and book-ready DOCX compilation. Current version: **v1.3.0**.
 
 By default, the skill writes in **Simplified Chinese (`简体中文`)**, tuned for native Chinese narrative flow and visual breathing room. You can explicitly request **English**, **Traditional Chinese**, or any other language at any point—the skill switches its prose craft rules, dialogue conventions, linter mode, and book typography to match your chosen language natively.
 
@@ -15,6 +15,7 @@ By default, the skill writes in **Simplified Chinese (`简体中文`)**, tuned f
 - **Voice Tuning Fork Against Drift**: Combines an 8-style preset matrix with web-verified custom style deconstruction, embedding a **150–250 word approved prose sample + signature raw character lines** directly inside `00_文风与声口卡.md` so Chapter 30 still sounds like Chapter 1.
 - **Visual Breathing & Page Aesthetics**: Alternates full narrative blocks, crisp 1–2 line beats, bare rapid-fire dialogue runs (without repetitive speech tags), and clean scene breaks to eliminate monotonous "walls of gray blocks" and inline scare-quote clutter.
 - **Scoped Context & Continuity Guard**: Loads only active character states, relevant foreshadowing threads, and triggered world rules per chapter; strictly separates author truth from POV knowledge and syncs handoff ledgers from verified chapter events.
+- **Walk-On Naming Hygiene & Non-Spoiler Chapter Titles**: Applies six genre-calibrated surname quotas and cliché-name circuit breakers to on-the-fly minor characters and walk-ons while keeping formal chapter titles concise, unified, and spoiler-free.
 - **Book & Screen DOCX Export**: Compiles single chapters or full manuscripts into either a **print-style `book` edition** (serif typography, first-line indent, centered `* * *` scene breaks) or a **clean `screen` edition** (unindented spaced paragraphs), while blocking accidental internal ID leaks.
 
 ## Companion Workflow
@@ -93,6 +94,7 @@ python -B -m unittest discover -s tests -v
 - [Style Matrix, Native Craft & Page Aesthetics](skills/story-prose-writer/references/style-and-anti-ai.md)
 - [Long-Form Execution & Outline Submersion](skills/story-prose-writer/references/long-form-execution.md)
 - [Canon Audit & Dual-Preset DOCX Delivery](skills/story-prose-writer/references/audit-and-continuity.md)
+- [Character Naming & Titling Craft](skills/story-prose-writer/references/naming-and-titling.md)
 
 ## Privacy & License
 
