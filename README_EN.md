@@ -4,9 +4,14 @@
 
 [简体中文](README.md) | **English**
 
-An agent skill for writing natural, well-paced fiction prose from existing worldbuilding, outlines, and author intent—covering word-budget planning, voice calibration, chapter drafting, revision, continuity auditing, and book-ready DOCX compilation. Current version: **v1.3.0**.
+An agent skill for writing natural, well-paced fiction prose from existing worldbuilding, outlines, and author intent—covering word-budget planning, voice calibration, chapter drafting, revision, continuity auditing, and book-ready DOCX compilation. Current version: **v1.6.0**.
 
 By default, the skill writes in **Simplified Chinese (`简体中文`)**, tuned for native Chinese narrative flow and visual breathing room. You can explicitly request **English**, **Traditional Chinese**, or any other language at any point—the skill switches its prose craft rules, dialogue conventions, linter mode, and book typography to match your chosen language natively.
+
+## What's New in v1.6.0
+- Lightened overly rigid prose rules to preserve creative freedom, explicitly encouraging natural Chinese idioms/four-character phrases while guarding against bloated pre-modifiers and overly wordy multi-comma sentences.
+- Upgraded `lint_prose.py` (batch `--dir`, character name typo-drift, Fanqie typography prechecks, `bloated_modifier_chain` & `overlong_comma_chain` advisories) and `build_prose_docx.py` (`--out-txt` clean export) with UTF-8 stdio safety.
+- Included optional lightweight `references/review-standards.md` with zero forced subagent/Swarm rules.
 
 ## Key Capabilities
 

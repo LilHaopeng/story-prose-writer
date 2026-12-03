@@ -60,17 +60,19 @@ class ProseSkillTests(unittest.TestCase):
         chapter.write_text(
             "# 第001章 栈桥\n\n"
             "“我不是怕死，而是不想白白送命！”陈三把烟锅往鞋底一磕。\n\n"
-            "这不是一场普通的查账，而是一次生死试探。他嘴角勾起一抹冰冷的弧度，仿佛在证明自己的镇定。\n",
+            "这不是一场普通的查账，而是一次生死试探。他嘴角勾起一抹冰冷的弧度，仿佛在证明自己的镇定。\n\n"
+            "这不是运气，而是算计。一个穿着一件褪色灰棉背心、裤腿挽到膝盖露出浮肿发暗小腿、右手吃力拎着废纸箱的驼背白发瘦老头停在楼梯口。\n",
             encoding="utf-8",
         )
         issues, metrics = analyze_file(chapter)
         self.assertEqual(metrics["language"], "zh")
         codes = [i.code for i in issues]
-        # Spoken dialogue contrast should NOT trigger ai_contrast_not_but on line 3
-        contrast_lines = [i.line for i in issues if i.code == "ai_contrast_not_but"]
+        # Repeated narration contrast triggers rigid_connector_variants starting on line 5 (sparing dialogue on line 3)
+        contrast_lines = [i.line for i in issues if i.code == "rigid_connector_variants"]
         self.assertEqual(contrast_lines, [5])
         self.assertIn("cliche_smirk_arc", codes)
         self.assertIn("ai_explanatory_tail", codes)
+        self.assertIn("bloated_modifier_chain", codes)
         # Specific craft advice `msg` must be included rather than discarded
         smirk_issue = next(i for i in issues if i.code == "cliche_smirk_arc")
         self.assertIn("高频神态套话", smirk_issue.suggestion)
